@@ -2408,13 +2408,13 @@ describe('style-value-parser/at-queries', () => {
                 "signCharacter": undefined,
                 "type": "integer",
                 "unit": "px",
-                "value": 400.01,
+                "value": 400.02,
               },
             },
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 400.01px)"',
+          '"@media (min-width: 400.02px)"',
         );
       });
 
@@ -2450,13 +2450,13 @@ describe('style-value-parser/at-queries', () => {
                 "signCharacter": undefined,
                 "type": "integer",
                 "unit": "px",
-                "value": 400.01,
+                "value": 400.02,
               },
             },
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 400.01px)"',
+          '"@media (min-width: 400.02px)"',
         );
       });
 
@@ -2531,7 +2531,7 @@ describe('style-value-parser/at-queries', () => {
                   "value": {
                     "type": "integer",
                     "unit": "px",
-                    "value": 400.01,
+                    "value": 400.02,
                   },
                 },
                 {
@@ -2549,7 +2549,7 @@ describe('style-value-parser/at-queries', () => {
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 400.01px) and (max-width: 700px)"',
+          '"@media (min-width: 400.02px) and (max-width: 700px)"',
         );
       });
 
@@ -2648,7 +2648,7 @@ describe('style-value-parser/at-queries', () => {
                   "value": {
                     "type": "integer",
                     "unit": "px",
-                    "value": 999.99,
+                    "value": 999.98,
                   },
                 },
               ],
@@ -2657,7 +2657,7 @@ describe('style-value-parser/at-queries', () => {
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 700px) and (max-width: 999.99px)"',
+          '"@media (min-width: 700px) and (max-width: 999.98px)"',
         );
       });
 
@@ -2675,7 +2675,7 @@ describe('style-value-parser/at-queries', () => {
                   "value": {
                     "type": "integer",
                     "unit": "px",
-                    "value": 700.01,
+                    "value": 700.02,
                   },
                 },
                 {
@@ -2693,7 +2693,7 @@ describe('style-value-parser/at-queries', () => {
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 700.01px) and (max-width: 1000px)"',
+          '"@media (min-width: 700.02px) and (max-width: 1000px)"',
         );
       });
 
@@ -2711,7 +2711,7 @@ describe('style-value-parser/at-queries', () => {
                   "value": {
                     "type": "integer",
                     "unit": "px",
-                    "value": 700.01,
+                    "value": 700.02,
                   },
                 },
                 {
@@ -2720,7 +2720,7 @@ describe('style-value-parser/at-queries', () => {
                   "value": {
                     "type": "integer",
                     "unit": "px",
-                    "value": 999.99,
+                    "value": 999.98,
                   },
                 },
               ],
@@ -2729,7 +2729,47 @@ describe('style-value-parser/at-queries', () => {
           }
         `);
         expect(parsed.toString()).toMatchInlineSnapshot(
-          '"@media (min-width: 700.01px) and (max-width: 999.99px)"',
+          '"@media (min-width: 700.02px) and (max-width: 999.98px)"',
+        );
+      });
+      // Chromium still matches (min-width: 620.01px) at a 620px viewport, so
+      // strict px bounds are offset by 0.02px (#1859).
+      test('strict px bounds stay exclusive at the integer breakpoint', () => {
+        const toString = (query: string) =>
+          MediaQuery.parser.parseToEnd(query).toString();
+
+        expect(toString('@media (620px < width <= 900px)')).toBe(
+          '@media (min-width: 620.02px) and (max-width: 900px)',
+        );
+        expect(toString('@media (width < 620px)')).toBe(
+          '@media (max-width: 619.98px)',
+        );
+        expect(toString('@media (620px > width)')).toBe(
+          '@media (max-width: 619.98px)',
+        );
+        expect(toString('@media (height > 400px)')).toBe(
+          '@media (min-height: 400.02px)',
+        );
+        expect(toString('@media (400px < height < 800px)')).toBe(
+          '@media (min-height: 400.02px) and (max-height: 799.98px)',
+        );
+      });
+
+      test('inclusive and non-px bounds are not offset', () => {
+        const toString = (query: string) =>
+          MediaQuery.parser.parseToEnd(query).toString();
+
+        expect(toString('@media (620px <= width <= 900px)')).toBe(
+          '@media (min-width: 620px) and (max-width: 900px)',
+        );
+        expect(toString('@media (width > 40em)')).toBe(
+          '@media (min-width: 40.01em)',
+        );
+        expect(toString('@media (width < 40rem)')).toBe(
+          '@media (max-width: 39.99rem)',
+        );
+        expect(toString('@media (20em < width < 40em)')).toBe(
+          '@media (min-width: 20.01em) and (max-width: 39.99em)',
         );
       });
     });

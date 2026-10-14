@@ -51,7 +51,10 @@ function adjustDimension(
   isMaxWidth: boolean = false,
 ): Length {
   let adjustedValue = dimension.value;
-  const epsilon = 0.01;
+  // Chromium treats a px boundary 0.01px past an integer as the integer
+  // itself, so (min-width: 620.01px) still matches at 620px. 0.02px keeps
+  // strict px ranges such as (620px < width) exclusive.
+  const epsilon = dimension.unit.toLowerCase() === 'px' ? 0.02 : 0.01;
   if (eq !== '=') {
     if (isMaxWidth) {
       adjustedValue -= epsilon;
